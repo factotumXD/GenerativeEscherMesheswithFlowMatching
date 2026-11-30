@@ -7,7 +7,7 @@ __pycache__/
 .results/
 nvdiffrast/
 cat.png
-*png
+# *png
 *mp4
 # *txt
 *obj
