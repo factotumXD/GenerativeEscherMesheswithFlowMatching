@@ -2,7 +2,7 @@ IMAGE_BATCH_SIZE: 8
 TEXTURE_DROP_PROB: 50
 USE_HALF_PRECISION: true
 DEVICE: cuda
-OUTPUT_DIR: /home/china/Documents/diffusion/trainingFree/GenerativeEscherMesheswithFlowMatching/output/paper-moss-rfds/flamenco
+OUTPUT_DIR: output/paper-moss-rfds/flamenco
 SEED: 62389572394075
 USE_INTENSITY: false
 PROMPT: A beautiful illustration of a flamenco dancer
@@ -46,7 +46,7 @@ RANDOM_TILE_COLOR: true
 SIGMOID_WEIGHTS: true
 TILING_TYPE: OrbifoldI
 EXPERIMENT: IMAGE_LOSS
-INPUT_OUTLINE: /home/groueix/tiling/results.pkl
+INPUT_OUTLINE: null
 CROP_RENDERINGS: true
 SYMMETRY_EXPERIMENT: false
 UV: FIXED

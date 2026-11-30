@@ -9,6 +9,7 @@ from packaging import version
 
 """
 Updated from ThreeStudio : Apache-2.0 license
+This adaptation truncates SD prompts to the checkpoint's tokenizer context.
 """
 # Basic types
 from typing import Any, Optional
@@ -172,6 +173,7 @@ class StableDiffusion(nn.Module):
         inputs = self.tokenizer(
             prompt,
             padding="max_length",
+            truncation=True,
             max_length=self.tokenizer.model_max_length,
             return_tensors="pt",
         )

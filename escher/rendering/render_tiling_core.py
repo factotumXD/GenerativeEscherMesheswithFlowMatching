@@ -470,7 +470,6 @@ def render_tiling(
                         gapcolor=np.array([255, 56, 238]) / 255,
                     )
                 plt.imshow(img[0, ...])
-                plt.show()
                 plt.axis("off")
                 plt.margins(x=0, y=0)
                 # plt.savefig("dummy_name.eps", bbox_inches='tight')

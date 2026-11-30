@@ -1,22 +1,48 @@
-launch.json
-.vscode
-output/
-.DS_Store
+# Local environments, credentials and build products
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+.aws/
+.codex/
+.agents/
+.cache/
+build/
+dist/
+*.egg-info/
 __pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
 .ipynb_checkpoints/
+.vscode/
+launch.json
+.DS_Store
+__MACOSX/
+
+# Downloaded weights, experiments and generated media
+output/
 .results/
 nvdiffrast/
-cat.png
-# *png
-*mp4
-# *txt
-*obj
-*mtl
-*gif
-*html
-*pkl
-*results*
-*_prompt*
-*zip
+checkpoints/
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.pkl
+*.mp4
+*.gif
+*.obj
+*.mtl
+*.html
+*.zip
+*.log
 *data_dreambooth
-__MACOSX
+cat.png
+infinite_*.png
+*_prompt*
+
+# The mesh and material definition are inputs to the public flamenco figure.
+!/examples/flamenco/final_mesh.obj
+!/examples/flamenco/material.mtl

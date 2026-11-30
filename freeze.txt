@@ -1,3 +1,4 @@
+# Historical upstream SDS environment for reference. Use install.sh for setup.
 accelerate==0.18.0
 black==23.3.0
 certifi==2022.12.7
@@ -7,7 +8,7 @@ cmake==3.26.3
 contourpy==1.0.7
 cycler==0.11.0
 diffusers==0.16.1
--e git+https://git.azr.adobeitc.com/adobe-research/tiling.git@2b591193398f63c409ff93da9856d3da06977fae#egg=escher
+# The original environment used an editable Escher checkout.
 filelock==3.12.0
 fonttools==4.39.3
 fsspec==2023.4.0
@@ -33,7 +34,7 @@ mypy-extensions==1.0.0
 networkx==3.1
 ninja==1.11.1
 numpy==1.24.3
-nvdiffrast @ file:///home/aigerman/tiling/nvdiffrast
+# nvdiffrast was installed from a local checkout (revision unrecorded).
 nvidia-cublas-cu11==11.10.3.66
 nvidia-cuda-cupti-cu11==11.7.101
 nvidia-cuda-nvrtc-cu11==11.7.99
@@ -60,7 +61,7 @@ regex==2023.5.5
 requests==2.30.0
 rich==13.3.5
 scipy==1.10.1
-six @ file:///tmp/build/80754af9/six_1644875935023/work
+six  # local build, version unrecorded
 sympy==1.11.1
 tokenizers==0.13.3
 tomli==2.0.1

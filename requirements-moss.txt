@@ -1,7 +1,12 @@
-# Additional requirements for the MOSS backend in a Python 3.10+ Escher environment.
-torch>=2.9
-diffusers>=0.38
-transformers>=5.3
+# Validated with Python 3.11 and the cu128 builds of torch and torchvision.
+-e .
+torch==2.9.0
+torchvision==0.24.0
+diffusers==0.39.0
+transformers==5.8.1
 accelerate>=1.10
 safetensors>=0.6
+huggingface-hub>=1.0
 Pillow>=10
+numpy==1.26.4
+libigl==2.5.1

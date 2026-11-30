@@ -1,19 +1,51 @@
 [tool.poetry]
 name = "escher"
 version = "0.0.1"
-description = "This package creates tilable images using score distillation."
-authors = [ "aigerman <aigerman@adobe.com>", "groueix <groueix@adobe.com>"]
-exclude = [
-    "*.pyc"
+description = "Optimize periodic Escher meshes with SDS or MOSS-Image-SFT rectified flow guidance."
+authors = ["aigerman <aigerman@adobe.com>", "groueix <groueix@adobe.com>"]
+readme = "README.md"
+repository = "https://github.com/factotumXD/GenerativeEscherMesheswithFlowMatching"
+license = "LicenseRef-Adobe-Research"
+packages = [{ include = "escher" }]
+include = [
+    { path = "license.txt", format = ["sdist", "wheel"] },
+    { path = "LICENSES/Apache-2.0.txt", format = ["sdist", "wheel"] },
+    { path = "THIRD_PARTY.md", format = ["sdist", "wheel"] },
 ]
 
 [tool.poetry.dependencies]
 python = ">=3.8,<4"
-numpy = ">1.22.2"
+numpy = ">1.22.2,<2"
+torch = ">=2.0"
+torchvision = "*"
+scipy = "*"
+libigl = ">=2.4,<2.6"
+trimesh = "*"
+matplotlib = "*"
+omegaconf = "*"
+pillow = "*"
+kornia = "*"
+imageio = "*"
+rich = "*"
+tqdm = "*"
+jaxtyping = "*"
+packaging = "*"
+diffusers = "*"
+transformers = "*"
+accelerate = "*"
+easydict = { version = "*", optional = true }
+sentencepiece = { version = "*", optional = true }
+bitsandbytes = { version = "*", optional = true }
+netvision = { version = "*", optional = true }
+html4vision = { version = "*", optional = true }
+
+[tool.poetry.extras]
+deepfloyd = ["easydict", "sentencepiece", "bitsandbytes"]
+baselines = ["netvision", "html4vision"]
 
 [tool.black]
 line-length = 140
 
 [build-system]
-requires = ["poetry-core>=1.0.0"]
+requires = ["poetry-core>=1.9,<3"]
 build-backend = "poetry.core.masonry.api"

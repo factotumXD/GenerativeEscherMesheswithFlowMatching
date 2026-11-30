@@ -103,7 +103,7 @@ for iter in range(800):
     w = torch.special.expit(W)
     w_solver_input = w#w * 0.95 + (1 - 0.95) / 2
     # import pickle
-    # with open("/home/groueix/GenerativeEscherPatterns/output/failure/results_0.pkl", "rb") as f:
+    # with open("output/failure/results_0.pkl", "rb") as f:
     #     results = pickle.load(f)
     #     w_solver_input = torch.tensor(results["w_solver_input"]).float()
     # get mapped vertices w.r.t w

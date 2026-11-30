@@ -29,6 +29,7 @@ VISUALIZATION_FREQ : 200
 TILING_RENDER_FREQ : 200
 FINAL_GALLERY : True # Export additional grid sizes and videos at the end.
 TEXTUAL_INVERSION : False # Use textual inversion
+TEXTUAL_INVERSION_PATH: diffusers/examples/textual_inversion/textual_inversion_cat/learned_embeds.safetensors
 PRETRAINED_MODEL_NAME_OR_PATH : "stabilityai/stable-diffusion-2-1-base"
 GUIDANCE : "SD" # SD or IF for SDS, MOSS_RFDS for MOSS-Image-SFT.
 GUIDANCE_SCALE : 100 #Parameter-free guidance parameter. High values (100) trade diversity for quality.
@@ -54,7 +55,7 @@ RANDOM_TILE_COLOR: True
 SIGMOID_WEIGHTS: True
 TILING_TYPE: "ProjectivePlane" #Cylinder, KleinBottle, MobiusStrip, OrbifoldI, OrbifoldIHybrid, OrbifoldII,OrbifoldIIHexagon,OrbifoldIIHybrid, OrbifoldIII, OrbifoldIV,OrbifoldIVHybrid, PinnedBoundary, ProjectivePlane, ReflectSquare, RightAngleHybrid, Torus, TorusHexagon
 EXPERIMENT:  IMAGE_LOSS # OUTLINE or IMAGE_LOSS
-INPUT_OUTLINE: "/home/groueix/tiling/results.pkl" # This has to change
+INPUT_OUTLINE: null
 CROP_RENDERINGS: True
 SYMMETRY_EXPERIMENT: False # If set to true, two copies of the same tile will be optimized via SDS. This is equivalent to operating in a wallpaper group with additional symmetry constraints e.g. two copies of a tile which has reflectional symmetry.
 UV : "FIXED" # FIXED or SPATIAL, if SPATIAL uv(x,y) = x,y reset at every iteration

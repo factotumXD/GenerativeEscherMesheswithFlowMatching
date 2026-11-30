@@ -1,7 +1,7 @@
 """
 export MODEL_NAME="stabilityai/stable-diffusion-2-1-base"
-export INSTANCE_DIR="/home/groueix/GenerativeEscherPatterns/data_dreambooth/4_escher"
-export OUTPUT_DIR="/home/groueix/GenerativeEscherPatterns/data_dreambooth/4_escher_dreambooth"
+export INSTANCE_DIR="data_dreambooth/4_escher"
+export OUTPUT_DIR="data_dreambooth/4_escher_dreambooth"
 
 accelerate launch train_dreambooth.py \
   --pretrained_model_name_or_path=$MODEL_NAME  \
@@ -18,16 +18,16 @@ accelerate launch train_dreambooth.py \
   
 """
 
-from diffusers import DiffusionPipeline
-import torch
+if __name__ == "__main__":
+    import os
+    from pathlib import Path
 
-pipeline = DiffusionPipeline.from_pretrained("/home/groueix/GenerativeEscherPatterns/data_dreambooth/4_escher_dreambooth", torch_dtype=torch.float16, use_safetensors=True).to("cuda")
+    import torch
+    from diffusers import DiffusionPipeline
 
-image = pipeline("A photo of sks smoking a pipe", num_inference_steps=50, guidance_scale=7.5).images[0]
-image.save("test/4_escher_dreambooth_pipe.png")
-
-image = pipeline("A photo of sks", num_inference_steps=50, guidance_scale=7.5).images[0]
-image.save("test/4_escher_dreambooth.png")
-
-image = pipeline("A photo of sks at the beach", num_inference_steps=50, guidance_scale=7.5).images[0]
-image.save("test/4_escher_dreambooth_beach.png")
+    model_path = os.environ.get("OUTPUT_DIR", "data_dreambooth/4_escher_dreambooth")
+    pipeline = DiffusionPipeline.from_pretrained(model_path, torch_dtype=torch.float16, use_safetensors=True).to("cuda")
+    Path("test").mkdir(exist_ok=True)
+    for prompt, suffix in [(" smoking a pipe", "_pipe"), ("", ""), (" at the beach", "_beach")]:
+        image = pipeline(f"A photo of sks{prompt}", num_inference_steps=50, guidance_scale=7.5).images[0]
+        image.save(f"test/4_escher_dreambooth{suffix}.png")

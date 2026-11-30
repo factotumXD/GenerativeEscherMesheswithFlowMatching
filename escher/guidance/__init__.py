@@ -23,10 +23,7 @@ def load_guidance(args, prompts, images_per_prompt):
 
         model = StableDiffusion(Config(
             pretrained_model_name_or_path=args.PRETRAINED_MODEL_NAME_OR_PATH,
-            textual_inversion=(
-                "/home/groueix/GenerativeEscherPatterns/diffusers/examples/textual_inversion/"
-                "textual_inversion_cat/learned_embeds.safetensors" if args.TEXTUAL_INVERSION else ""
-            ),
+            textual_inversion=args.TEXTUAL_INVERSION_PATH if args.TEXTUAL_INVERSION else "",
             guidance_scale=args.GUIDANCE_SCALE,
             half_precision_weights=args.USE_HALF_PRECISION,
             grad_clip=[0, 2.0, 8.0, 1000] if args.CLIP_GRADIENTS_IN_SDS else None,

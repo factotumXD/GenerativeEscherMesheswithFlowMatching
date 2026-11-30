@@ -1,6 +1,10 @@
-# **Generative Escher Meshes with Flow Matching**
-![flamenco dancer](examples/flamenco/tile_5.png)
-A flow matching adaptation of https://github.com/ThibaultGROUEIX/GenerativeEscherMeshes
+# Generative Escher Meshes with Flow Matching
+
+Generate a periodic tiling from a text prompt by optimizing the boundary and texture of a single tile. This research adaptation of Noam Aigerman and Thibault Groueix’s *Generative Escher Meshes* adds **MOSS-Image-SFT with Rectified Flow Distillation Sampling (RFDS)**. The original Stable Diffusion and DeepFloyd IF score distillation (SDS) backends are also available. The Escher code is licensed for **noncommercial research use**. [Original paper](https://arxiv.org/abs/2309.14564) · [License](LICENSE) · [Sources and modifications](THIRD_PARTY.md)
+
+![Periodic tiling of the optimized flamenco dancer](examples/flamenco/tile_5.png)
+
+*“A beautiful illustration of a flamenco dancer.”* This MOSS run used the 442 wallpaper symmetry, 6,000 updates and eight views per update. Open the OBJ with its material and texture in the same folder to inspect the tile itself. [Textured mesh and recipe](examples/flamenco) · [Highlighted tile (PDF)](examples/flamenco/tile_5highlight.pdf)
 
 ## Generative Escher Meshes with RFDS
 
@@ -18,180 +22,79 @@ This adaptation of Generative Escher Meshes uses **Rectified Flow Distillation S
 
 ## Install
 
-Torch need to be > 2.0 for the sparse solver.
-We use CUDA118 and python3.8 but other might work.
-
-```
-git clone https://github.com/ThibaultGROUEIX/GenerativeEscherPatterns.git
-cd GenerativeEscherPatterns
-```
-
-Run `./install.sh` or follow these steps :
-
-```
-conda create -y -n  escher python=3.8
-conda activate escher
-```
-
-then
-
-```
-conda install -y suitesparse
-conda install -y -c conda-forge igl ffmpeg
-
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
-pip install -r requirements.txt
-pip install -e .
-```
-
-### Nvdiffrast renderer
-Install the CUDA TOOLKIT 11.8.
-```sh
-export CUDA_HOME=/usr/local/cuda
-sudo chmod -R 777 /usr/local/cuda 
-git clone https://github.com/NVlabs/nvdiffrast.git
-cd nvdiffrast
-sudo apt-get update && sudo apt-get install -y --no-install-recommends \
-    pkg-config \
-    libglvnd0 \
-    libgl1 \
-    libglx0 \
-    libegl1 \
-    libgles2 \
-    libglvnd-dev \
-    libgl1-mesa-dev \
-    libegl1-mesa-dev \
-    libgles2-mesa-dev \
-    cmake \
-    ninja-build \
-    curl
-export PYTHONDONTWRITEBYTECODE=1
-export NVIDIA_VISIBLE_DEVICES=all
-export NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics
-export PYTHONUNBUFFERED=1
-export LD_LIBRARY_PATH=/usr/lib64:$LD_LIBRARY_PATH
-export PYOPENGL_PLATFORM=egl
-pip install --upgrade pip
-# python setup.py install : NotADirectoryError
-pip install .
-```
-When you don't have admin privileges (no sudo access) on a Linux system, Use Conda to install instead
-```sh
-conda install -c conda-forge pkg-config libegl libgles libglvnd cmake ninja curl
-```
-Edit ~/.bashrc to set up environment variables:
-```sh
-vim ~/.bashrc
-```
-Add the following lines to ~/.bashrc:
-```sh
-export PYTHONDONTWRITEBYTECODE=1
-export NVIDIA_VISIBLE_DEVICES=all
-export NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics
-export PYTHONUNBUFFERED=1
-export PYOPENGL_PLATFORM=egl
-```
-Save and exit (:wq), then reload:
-```sh
-source ~/.bashrc
-```
-### DeeeFloyd
-
-Follow these additional steps to install DeepFloyd
-```sh
-pip install bitsandbytes
-pip install sentencepiece
-``` 
-
-## Quick Run
-
-Remember to always activate the conda environment : `conda activate escher`
-We use OmegaConf to load arguments. Base arguments are defined in `configs/base.yaml`. They can be overwritten by the command line :
-```
-python -m escher.main TILING_TYPE="OrbifoldIII" PROMPT="A beautiful illustration of a flower, a masterpiece" OUTPUT_DIR="./output"
-```
-
-* TILING_TYPE can be either of : Cylinder, KleinBottle, MobiusStrip, OrbifoldI, OrbifoldIHybrid, OrbifoldII,OrbifoldIIHybrid, OrbifoldIII, OrbifoldIV,OrbifoldIVHybrid, PinnedBoundary, ProjectivePlane, ReflectSquare, RightAngleHybrid, Torus
-
-
-If you want to reuse a specific config file from a prior experiment:
-```python -m escher.main CONF_FILE=/path/to/config/config.yaml```
-
-### MOSS-Image-SFT with RFDS
-
-Run from the repository root. The default `GUIDANCE=SD` selects the original Stable Diffusion SDS backend. `GUIDANCE=IF` selects DeepFloyd SDS. The MOSS preset selects RFDS and supplies mesh learning rates and a render batch size tested with that prior.
+Mesh optimization requires Linux with an NVIDIA GPU, a C++ compiler, Git and a CUDA toolkit with `nvcc` compatible with the installed PyTorch build. Install FFmpeg on your PATH for video exports. The MOSS runs used an RTX 5090 with 32 GB VRAM, Python 3.11, CUDA 12.8, PyTorch 2.9.0 and nvdiffrast 0.4.0. The following commands install that configuration in a virtual environment.
 
 ```sh
-python -m escher.main CONF_FILE=configs/moss_rfds.yaml \
-  PROMPT="A beautiful illustration of an open hand" OUTPUT_DIR=output/hand
+git clone https://github.com/factotumXD/GenerativeEscherMesheswithFlowMatching.git
+cd GenerativeEscherMesheswithFlowMatching
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install torch==2.9.0 torchvision==0.24.0 --index-url https://download.pytorch.org/whl/cu128
+./install.sh moss
 ```
 
-**Environment.** MOSS requires a modern PyTorch stack. The GPU validation used Python 3.11, PyTorch 2.9.0+cu128, torchvision 0.24.0+cu128, Diffusers 0.39.0, Transformers 5.8.1, libigl 2.5.1 and nvdiffrast 0.4.0. To reproduce that stack in a fresh Python 3.11 environment with the CUDA 12.8 toolkit and a C++ compiler, run
+The installer uses the active environment and builds nvdiffrast against its PyTorch headers. If your toolkit is in a custom location, set `CUDA_HOME` before running it. For a dedicated SDS environment, use `./install.sh sd` or `./install.sh if` after installing compatible CUDA builds of PyTorch and torchvision. The IF option installs its additional dependencies. For the original baseline HTML reports, install the optional tools with `python -m pip install -e '.[baselines]'`. [MOSS package versions](requirements-moss.txt) · [Renderer installation](https://nvlabs.github.io/nvdiffrast/) · [Troubleshooting](Troubleshooting.md)
 
-```sh
-pip install torch==2.9.0 torchvision==0.24.0 --index-url https://download.pytorch.org/whl/cu128
-pip install -r requirements-moss.txt 'diffusers==0.39.0' 'transformers==5.8.1' \
-  'numpy>=1.26,<2' 'libigl==2.5.1' scipy trimesh matplotlib omegaconf ninja \
-  imageio rich tqdm kornia jaxtyping setuptools wheel
-pip install --no-build-isolation 'git+https://github.com/NVlabs/nvdiffrast.git@v0.4.0'
-```
+## Generate a tile
 
-**Checkpoint.** The loader uses the local Hugging Face cache for `OpenMOSS-Team/MOSS-Image-SFT` at revision `f972bd4b4b9e3852133cc5da954d87bc32cd8fb9`. To use a copy elsewhere, pass `MOSS.model_path=/absolute/path/to/snapshot`. The directory must include the checkpoint's Python pipeline, tokenizer, text encoder, transformer, VAE and scheduler. Loading executes the custom pipeline supplied with that snapshot. On another machine, the same revision can be cached with
+Download the pinned MOSS snapshot once. The loader reads and executes the custom Python pipeline supplied with this revision. For an existing copy, pass `MOSS.model_path=/path/to/snapshot` to the optimizer.
 
 ```sh
 hf download OpenMOSS-Team/MOSS-Image-SFT --revision f972bd4b4b9e3852133cc5da954d87bc32cd8fb9
+python -m escher.main CONF_FILE=configs/moss_rfds.yaml \
+  PROMPT="A beautiful illustration of an open hand" \
+  OUTPUT_DIR=output/hand TEXTURE_DROP_PROB=100 FINAL_GALLERY=False
 ```
 
-**Configuration.** The entry point merges `escher/configs/base.yaml`, the optional `CONF_FILE`, then command-line overrides. Config paths are relative to `escher/` or absolute. For example, `MOSS.guidance_scale=3` uses the checkpoint's sampling CFG scale. The mesh preset uses 12.
+The preset runs 800 updates. Inspect `output/hand/final_mesh.png` for the isolated tile and `output/hand/tile_5.png` for its periodic tiling. The same directory contains the OBJ, material, texture, resolved config and `results.pkl`. To reproduce the 6,000-update flamenco example, use its experiment runner. [Flamenco settings and commands](examples/flamenco/README.md)
 
-| Setting | Effect |
+To use the original Stable Diffusion SDS pipeline, run the following command in an SDS environment. The default model ID, `stabilityai/stable-diffusion-2-1-base`, requires Hub access or an existing cache. For a local Diffusers checkpoint, replace the path in the example. For DeepFloyd, use `GUIDANCE=IF` with access to `DeepFloyd/IF-I-XL-v1.0`.
+
+```sh
+python -m escher.main GUIDANCE=SD TILING_TYPE=OrbifoldIII \
+  PRETRAINED_MODEL_NAME_OR_PATH=/path/to/sd-snapshot \
+  PROMPT="A beautiful illustration of a flower, a masterpiece" OUTPUT_DIR=output/flower
+```
+
+### Configuration
+
+The entry point merges the base config, an optional `CONF_FILE`, then command-line overrides. Use `configs/moss_rfds.yaml` for the bundled preset, or supply the path to a saved YAML file. [Base settings and tiling types](escher/configs/base.yaml) · [MOSS preset](escher/configs/moss_rfds.yaml)
+
+| Setting | Meaning |
 | --- | --- |
-| `MOSS.min_t`, `MOSS.max_t` | Uniform RFDS clean-time range. Zero is noise and one is clean. The mesh preset uses 0.02 to 0.8. |
-| `MOSS.uncond_skip_layers` | Transformer blocks skipped in the negative branch. The checkpoint default is `[22]`. Use `[]` for full-depth CFG or `MOSS.guidance_scale=1` for a single conditional prediction. |
-| `RENDERER_IMAGE_DIM`, `IMAGE_BATCH_SIZE` | MOSS takes square RGB renders with side length divisible by 16. The preset uses 512 pixels and two renders. Batch size must be a multiple of the number of prompts. |
-| `USE_HALF_PRECISION` | For MOSS, use bfloat16 text encoder and transformer weights. The VAE and RFDS arithmetic use float32. |
-| `FINAL_GALLERY` | Set to `False` to save the final mesh, texture, render, checkpoint and a five-grid tiling while skipping the extra grid sizes and movies. |
+| `GUIDANCE` | `SD` (default) or `IF` selects DDPM-based SDS. `MOSS_RFDS` selects MOSS. |
+| `MOSS.guidance_scale`, `MOSS.uncond_skip_layers` | The mesh preset uses CFG 12. The checkpoint's sampling scale is 3 and its negative branch skips block 22. Use `[]` for full-depth CFG. |
+| `MOSS.min_t`, `MOSS.max_t` | Uniform clean-time sampling bounds. The preset uses 0.02 to 0.8, where zero denotes noise and one denotes clean data. |
+| `IMAGE_BATCH_SIZE`, `RENDERER_IMAGE_DIM` | Each rendered view receives its own time and noise draw. The preset uses two 512 × 512 views. Batch size must be a multiple of the prompt count. The MOSS render side must be divisible by 16. |
+| `TEXTURE_DROP_PROB` | Percentage chance of replacing a view's texture with a flat color. The first view always keeps its texture. |
+| `USE_HALF_PRECISION` | MOSS uses bfloat16 for the text encoder and transformer when enabled. The VAE and RFDS arithmetic use float32. |
+| `FINAL_GALLERY` | Set to `False` to export the mesh and a five-grid tiling. Set to `True` for extra grid sizes and videos. |
+| `TEXTUAL_INVERSION`, `TEXTUAL_INVERSION_PATH` | Enable learned embeddings for SD and supply the path to the embedding file. |
 
-**How the guidance works.** The VAE encodes each render through its posterior mode. The adapter packs 2×2 latent patches and normalizes their 128 channels with the checkpoint's running statistics. At RFDS clean time `t`, it queries the transformer at `sigma * num_train_timesteps`, where `sigma = 1 - t`. MOSS predicts velocity toward noise. Its native prediction gives the latent gradient `sigma * (prediction - (noise - clean))`. A detached target applies that gradient through the frozen VAE to the mesh and texture. Prompt embeddings and attention masks are computed once. [RFDS derivation](RFDS.md)
+To render another grid size from a trusted run's saved geometry and texture, use
 
-**Sources and modifications.** The mesh optimizer, renderer and legacy SDS implementations come from Generative Escher Meshes. This integration changes backend selection, configuration merging and the optional final gallery in `escher/main.py`. It also removes an obsolete `StepLR` argument for current PyTorch. In `escher/rendering/render_mesh_from_path.py`, reloading the material PNG now restores the renderer’s bottom-up texture orientation so the OBJ preview matches the optimized mesh. The new adapter loads OpenMOSS's Apache-2.0 pipeline directly from the checkpoint and adds differentiable render encoding and the RFDS update locally. All model and pipeline files stay in the external snapshot. [Generative Escher Meshes](https://github.com/ThibaultGROUEIX/GenerativeEscherMeshes) · [Escher license](license.txt) · [OpenMOSS code](https://github.com/OpenMOSS/MOSS-Image) · [Pinned MOSS pipeline](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/blob/f972bd4b4b9e3852133cc5da954d87bc32cd8fb9/pipeline_moss_image.py)
+```sh
+python -m escher.rendering.render_tiling_from_pkl --path output/hand/results.pkl --grid_sizes 10 --num_labels 1
+```
 
-#### Prompt validation
+## Validation
 
-Each prompt ran as a separate 800-step mesh optimization on an RTX 5090 with the local SFT checkpoint, seed `62389572394075`, 512×512 renders and a 32×32 mesh. The validation used the MOSS preset with `TEXTURE_DROP_PROB=100 FINAL_GALLERY=False`. With a batch of two, the first view retains its texture and the second receives a flat color.
+![Optimized meshes for an open hand, espresso cup and ant above their periodic tilings](docs/moss-rfds-validation.jpg)
 
-| Output directory | Exact prompt |
+These three independent RTX 5090 runs used the quick-start settings above, seed `62389572394075`, 512 × 512 renders and a 32 × 32 mesh. To repeat one, substitute its prompt and give it a fresh output directory.
+
+| Tile | Exact prompt |
 | --- | --- |
-| `output/rfds-validation/hand` | A beautiful illustration of an open hand |
-| `output/rfds-validation/espresso` | A beautiful illustration of an espresso cup, a masterpiece. |
-| `output/rfds-validation/ant` | A black ink illustration of an ant, 4k |
+| Hand | A beautiful illustration of an open hand |
+| Espresso | A beautiful illustration of an espresso cup, a masterpiece. |
+| Ant | A black ink illustration of an ant, 4k |
 
-![Exported meshes for the hand, cup and ant above their periodic tilings](docs/moss-rfds-validation.jpg)
+All three runs produced finite losses and consistently oriented triangles. The exported mesh previews matched the corresponding checkpoint renders to a mean absolute error below 0.0003 on a 0–1 scale. The subjects are recognizable in the textures, with visible crosshatching and nearly square tile outlines.
 
-All three runs produced finite losses and consistently oriented triangles. Each exported mesh preview matched its checkpoint render to a mean absolute error below 0.0003 on a 0–1 scale. The subjects are recognizable in the texture. Crosshatching remains visible and the tile boundaries are nearly square.
+The guidance tests run on CPU with PyTorch and require no model download. From the repository root, run
 
-Run `python -m unittest discover -s tests -v` for the RFDS gradient and SDS conditioning-order checks. A separate two-prompt MOSS run confirmed that mixed-length prompt masks follow the correct subtiles and that both Tutte weights and texture receive finite, nonzero gradients. The legacy SDS entry point also completed a three-step, two-prompt run using a pre-change config and a miniature, randomly initialized Stable Diffusion checkpoint.
-
-### Other arguments :
-Check out all the arguments in `configs/base.yaml`. 
-
-
-### Visualization 
-By default, the code will generate tilings at different resolution, as well as a video of the camera moving over the liting. You can achieve the same result from a checkpoint (all logs from an experiment are stored in a `.pkl` )
-
+```sh
+python -m unittest discover -s tests -v
 ```
-python -m escher.rendering.render_tiling_from_pkl --path path/to/pkl --make_infinite_video --grid_sizes 10 --make_video --num_labels 1
-```
-This will produce a video of the camera moving over the tiling, as well as a video where tiles appear one by one, as well as static images of the tiling at different resolutions.
 
-## Misc
-* Deepfloyd is twice faster than SD (6it/sec versus 3it/sec)
-* SD with latent opt is even faster (10it / seconds)
-* High guidance is critical
-* Larger batch-sizes help
-
-## Areas of Improvements
-* Distorsion is probably bad for optimization. It would be great to continuously remesh and update the constraints accordingly
-![319353292-877d74b9-8d0f-472d-835e-bab4884eedb7](https://github.com/ThibaultGROUEIX/GenerativeEscherMeshes/assets/11445067/36fcb5ce-7bc2-4633-869a-f4190703de8f)
-* Post-process the texture with generative fill to create texture variations with the same shape
-* Autoconvert the output to Adobe Illustrator file format
+The tests check the RFDS gradient against a known velocity field and the SDS conditioning order for multiple subtiles. GitHub Actions also builds the Python wheel and regenerates the overview from the checked-in flamenco assets.

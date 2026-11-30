@@ -1,36 +1,38 @@
-conda create -y -n  escher python=3.8
-conda activate escher
+#!/usr/bin/env bash
+set -euo pipefail
 
-conda install -y suitesparse
-conda install -y -c conda-forge igl, ffmpeg
+usage() {
+    echo 'Usage: ./install.sh [sd|moss|if]'
+    echo 'Install in the active Python environment after installing CUDA PyTorch and torchvision.'
+}
 
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
-pip install -r requirements.txt
-pip install -e .
+backend=${1:-sd}
+case "$backend" in
+    -h|--help) usage; exit 0 ;;
+    sd|moss|if) ;;
+    *) usage >&2; exit 2 ;;
+esac
+if (( $# > 1 )); then usage >&2; exit 2; fi
+cd -- "$(dirname -- "$0")"
 
-export CUDA_HOME=/usr/local/cuda
-sudo chmod -R 777 /usr/local/cuda 
-git clone https://github.com/NVlabs/nvdiffrast.git
-cd nvdiffrast
-sudo apt-get update && sudo apt-get install -y --no-install-recommends \
-    pkg-config \
-    libglvnd0 \
-    libgl1 \
-    libglx0 \
-    libegl1 \
-    libgles2 \
-    libglvnd-dev \
-    libgl1-mesa-dev \
-    libegl1-mesa-dev \
-    libgles2-mesa-dev \
-    cmake \
-    curl
-export PYTHONDONTWRITEBYTECODE=1
-export NVIDIA_VISIBLE_DEVICES=all
-export NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics
-export PYTHONUNBUFFERED=1
-export LD_LIBRARY_PATH=/usr/lib64:$LD_LIBRARY_PATH
-export PYOPENGL_PLATFORM=egl
-pip install --upgrade pip
-# python setup.py install : NotADirectoryError
-pip install .
+python - <<'PY'
+import sys
+try:
+    import torch
+    import torchvision
+    from torch.utils.cpp_extension import CUDA_HOME
+except ImportError as exc:
+    sys.exit(f"Install matching CUDA builds of torch and torchvision first ({exc}). See README.md.")
+from pathlib import Path
+if torch.version.cuda is None or not CUDA_HOME or not (Path(CUDA_HOME) / "bin/nvcc").is_file():
+    sys.exit("The renderer needs CUDA PyTorch and a matching toolkit with nvcc. See README.md.")
+PY
+
+case "$backend" in
+    moss) python -m pip install -r requirements-moss.txt ;;
+    if) python -m pip install -e '.[deepfloyd]' ;;
+    sd) python -m pip install -e . ;;
+esac
+# The extension builds against the PyTorch headers in the active environment.
+python -m pip install 'setuptools>=64,<82' wheel ninja
+python -m pip install --no-build-isolation 'git+https://github.com/NVlabs/nvdiffrast.git@v0.4.0'

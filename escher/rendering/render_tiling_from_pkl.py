@@ -107,8 +107,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--path",
-        help="path to pkl to render",
-        default="/sensei-fs/users/groueix/projects/escher/tog_xp/./grid_mesh6/_prompt=acartoonillustrationofanaligatoramasterpieceacartoonillustrationofacatamasterpieceacartoonillustrationofaelephantamasterpieceacartoonillustrationofamonkeyamasterpiece_area=100000_tile=OrbifoldII",
+        help="Path to a trusted results.pkl or a directory of saved runs",
+        default="output/results.pkl",
     )
     parser.add_argument("--num_labels", type=int, default=1, help="number of labels")
     parser.add_argument("--make_video", action="store_true", help="save make_video where tiles appear one by one")
@@ -125,19 +125,21 @@ if __name__ == "__main__":
             args.path,
             color_strategy="RANDOM",
             num_labels=args.num_labels,
-            make_video=False,
+            make_video=args.make_video,
             highlight_single_tile=True,
             grid_sizes=args.grid_sizes,
             make_infinite_video=args.make_infinite_video,
         )
     # check if path is a folder
-    else:
+    elif os.path.isdir(args.path):
         convert_all_subfolders(
             args.path,
             color_strategy="RANDOM",
             num_labels=args.num_labels,
-            make_video=False,
+            make_video=args.make_video,
             highlight_single_tile=True,
             grid_sizes=args.grid_sizes,
             make_infinite_video=args.make_infinite_video,
         )
+    else:
+        parser.error(f"Saved run does not exist: {args.path}")

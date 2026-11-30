@@ -1,6 +1,6 @@
 """
 export MODEL_NAME="stabilityai/stable-diffusion-2-1-base"
-export DATA_DIR="/home/groueix/GenerativeEscherPatterns/Textual/2_dragon"
+export DATA_DIR="Textual/2_dragon"
 
 accelerate launch textual_inversion.py \
   --pretrained_model_name_or_path=$MODEL_NAME \
@@ -20,15 +20,22 @@ accelerate launch textual_inversion.py \
   """
   
   
-from diffusers import StableDiffusionPipeline
-import torch
+def generate_image(embedding="diffusers/examples/textual_inversion/textual_inversion_cat/learned_embeds.safetensors"):
+    import torch
+    from diffusers import StableDiffusionPipeline
 
-pipeline = StableDiffusionPipeline.from_pretrained("stabilityai/stable-diffusion-2-1-base", torch_dtype=torch.float16).to("cuda")
-pipeline.load_textual_inversion("/home/groueix/GenerativeEscherPatterns/diffusers/examples/textual_inversion/textual_inversion_cat/learned_embeds.safetensors")
-
-def generate_image():
+    pipeline = StableDiffusionPipeline.from_pretrained("stabilityai/stable-diffusion-2-1-base", torch_dtype=torch.float16).to("cuda")
+    pipeline.load_textual_inversion(embedding)
     image = pipeline("A <cat-toy> mug", num_inference_steps=50).images[0]
     image.save("cat-train.png")
 
 if __name__ == "__main__":
-    generate_image()
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("embedding", nargs="?", help="Path to learned embeddings")
+    args = parser.parse_args()
+    if args.embedding:
+        generate_image(args.embedding)
+    else:
+        generate_image()

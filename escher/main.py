@@ -64,12 +64,14 @@ PATH = Path(__file__).parent.absolute()
 
 
 class Escher:
-    def __init__(self) -> None:
-        # args = parser.parse_args()
-        cli_conf = OmegaConf.from_cli()
+    def __init__(self, overrides=None) -> None:
+        cli_conf = OmegaConf.from_cli(overrides)
         base_conf = OmegaConf.load(PATH / "configs/base.yaml")
         if cli_conf.get("CONF_FILE"):
-            base_conf = OmegaConf.merge(base_conf, OmegaConf.load(PATH / cli_conf.CONF_FILE))
+            config_path = PATH / cli_conf.CONF_FILE
+            if not config_path.is_file():
+                config_path = Path(cli_conf.CONF_FILE).expanduser()
+            base_conf = OmegaConf.merge(base_conf, OmegaConf.load(config_path))
         args = OmegaConf.merge(base_conf, cli_conf)
         seed_everything(args.SEED)
 
