@@ -1,12 +1,20 @@
-# **Generative Escher Meshes**
-Noam Aigerman, Thibault Groueix, _SIGGRAPH 2024_
+# **Generative Escher Meshes with Flow Matching**
+![flamenco dancer](examples/flamenco/tile_5.png)
+A flow matching adaptation of https://github.com/ThibaultGROUEIX/GenerativeEscherMeshes
 
-[[paper]](https://arxiv.org/abs/2309.14564) [[website]](https://imagine.enpc.fr/~groueixt/escher) 
+## Generative Escher Meshes with RFDS
 
-<img width="1016" alt="340161035-b44013bb-fb3c-408e-9516-fe9ae6e5cad1" src="https://github.com/ThibaultGROUEIX/GenerativeEscherMeshes/assets/11445067/8e5f57c9-1d45-4273-b895-e2b75ea091fb">
+![Overview of Generative Escher Meshes with RFDS: optimizable Laplacian weights define a flamenco dancer mesh, an optimizable texture supplies its appearance, and differentiable rendering and a text prompt feed RFDS guidance; colored copies of the optimized tile form a periodic tiling.](docs/flamenco-rfds-overview.svg)
 
+*Overview adapted from the original paper's Figure 3, using RFDS and the flamenco dancer example. (a) Gradients from RFDS propagate back to the tile's Laplacian weights and texture. (b) Colored copies of the optimized tile cover the plane.* [PDF](docs/flamenco-rfds-overview.pdf)
 
+This adaptation of Generative Escher Meshes uses **Rectified Flow Distillation Sampling (RFDS)** to jointly optimize a tile's shape and texture from a text prompt. The resulting tile depicts the requested subject while fitting together with copies of itself to cover the plane without gaps or overlaps.
 
+**Differentiable tile representation.** Optimizable Laplacian weights $\theta$ control the mesh vertices $V^\theta$ through the original method's differentiable tile representation. Its geometric constraints ensure that the mesh remains a valid tile without self-overlaps and can tile the plane perfectly. A separate optimizable texture image $\mathcal{I}$ supplies the tile's appearance. A differentiable renderer combines the mesh and texture to produce an image $\mathcal{R}$.
+
+**Optimization with RFDS.** The rendered image and a user-given text prompt provide the inputs for RFDS guidance from a frozen, pretrained rectified flow model. In this implementation, MOSS-Image-SFT predicts a velocity for a noisy encoding of the render, and RFDS uses the velocity residual to supply an optimization gradient. Gradients propagate back through the image encoder, renderer and tile representation to update both the Laplacian weights $\theta$ and texture $\mathcal{I}$. See the [RFDS derivation](RFDS.md) for details.
+
+**Flamenco dancer example and final tiling.** The example in [`examples/flamenco`](examples/flamenco) uses the prompt **“A beautiful illustration of a flamenco dancer”**. After optimization, copies of the resulting textured tile are arranged using its tiling transformations and colored with different colors to produce the final pattern. The example includes the [optimization configuration](examples/flamenco/config.yaml) and a [rendered tiling (PDF)](examples/flamenco/tile_5highlight.pdf).
 
 ## Install
 
@@ -109,6 +117,61 @@ python -m escher.main TILING_TYPE="OrbifoldIII" PROMPT="A beautiful illustration
 If you want to reuse a specific config file from a prior experiment:
 ```python -m escher.main CONF_FILE=/path/to/config/config.yaml```
 
+### MOSS-Image-SFT with RFDS
+
+Run from the repository root. The default `GUIDANCE=SD` selects the original Stable Diffusion SDS backend. `GUIDANCE=IF` selects DeepFloyd SDS. The MOSS preset selects RFDS and supplies mesh learning rates and a render batch size tested with that prior.
+
+```sh
+python -m escher.main CONF_FILE=configs/moss_rfds.yaml \
+  PROMPT="A beautiful illustration of an open hand" OUTPUT_DIR=output/hand
+```
+
+**Environment.** MOSS requires a modern PyTorch stack. The GPU validation used Python 3.11, PyTorch 2.9.0+cu128, torchvision 0.24.0+cu128, Diffusers 0.39.0, Transformers 5.8.1, libigl 2.5.1 and nvdiffrast 0.4.0. To reproduce that stack in a fresh Python 3.11 environment with the CUDA 12.8 toolkit and a C++ compiler, run
+
+```sh
+pip install torch==2.9.0 torchvision==0.24.0 --index-url https://download.pytorch.org/whl/cu128
+pip install -r requirements-moss.txt 'diffusers==0.39.0' 'transformers==5.8.1' \
+  'numpy>=1.26,<2' 'libigl==2.5.1' scipy trimesh matplotlib omegaconf ninja \
+  imageio rich tqdm kornia jaxtyping setuptools wheel
+pip install --no-build-isolation 'git+https://github.com/NVlabs/nvdiffrast.git@v0.4.0'
+```
+
+**Checkpoint.** The loader uses the local Hugging Face cache for `OpenMOSS-Team/MOSS-Image-SFT` at revision `f972bd4b4b9e3852133cc5da954d87bc32cd8fb9`. To use a copy elsewhere, pass `MOSS.model_path=/absolute/path/to/snapshot`. The directory must include the checkpoint's Python pipeline, tokenizer, text encoder, transformer, VAE and scheduler. Loading executes the custom pipeline supplied with that snapshot. On another machine, the same revision can be cached with
+
+```sh
+hf download OpenMOSS-Team/MOSS-Image-SFT --revision f972bd4b4b9e3852133cc5da954d87bc32cd8fb9
+```
+
+**Configuration.** The entry point merges `escher/configs/base.yaml`, the optional `CONF_FILE`, then command-line overrides. Config paths are relative to `escher/` or absolute. For example, `MOSS.guidance_scale=3` uses the checkpoint's sampling CFG scale. The mesh preset uses 12.
+
+| Setting | Effect |
+| --- | --- |
+| `MOSS.min_t`, `MOSS.max_t` | Uniform RFDS clean-time range. Zero is noise and one is clean. The mesh preset uses 0.02 to 0.8. |
+| `MOSS.uncond_skip_layers` | Transformer blocks skipped in the negative branch. The checkpoint default is `[22]`. Use `[]` for full-depth CFG or `MOSS.guidance_scale=1` for a single conditional prediction. |
+| `RENDERER_IMAGE_DIM`, `IMAGE_BATCH_SIZE` | MOSS takes square RGB renders with side length divisible by 16. The preset uses 512 pixels and two renders. Batch size must be a multiple of the number of prompts. |
+| `USE_HALF_PRECISION` | For MOSS, use bfloat16 text encoder and transformer weights. The VAE and RFDS arithmetic use float32. |
+| `FINAL_GALLERY` | Set to `False` to save the final mesh, texture, render, checkpoint and a five-grid tiling while skipping the extra grid sizes and movies. |
+
+**How the guidance works.** The VAE encodes each render through its posterior mode. The adapter packs 2×2 latent patches and normalizes their 128 channels with the checkpoint's running statistics. At RFDS clean time `t`, it queries the transformer at `sigma * num_train_timesteps`, where `sigma = 1 - t`. MOSS predicts velocity toward noise. Its native prediction gives the latent gradient `sigma * (prediction - (noise - clean))`. A detached target applies that gradient through the frozen VAE to the mesh and texture. Prompt embeddings and attention masks are computed once. [RFDS derivation](RFDS.md)
+
+**Sources and modifications.** The mesh optimizer, renderer and legacy SDS implementations come from Generative Escher Meshes. This integration changes backend selection, configuration merging and the optional final gallery in `escher/main.py`. It also removes an obsolete `StepLR` argument for current PyTorch. In `escher/rendering/render_mesh_from_path.py`, reloading the material PNG now restores the renderer’s bottom-up texture orientation so the OBJ preview matches the optimized mesh. The new adapter loads OpenMOSS's Apache-2.0 pipeline directly from the checkpoint and adds differentiable render encoding and the RFDS update locally. All model and pipeline files stay in the external snapshot. [Generative Escher Meshes](https://github.com/ThibaultGROUEIX/GenerativeEscherMeshes) · [Escher license](license.txt) · [OpenMOSS code](https://github.com/OpenMOSS/MOSS-Image) · [Pinned MOSS pipeline](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT/blob/f972bd4b4b9e3852133cc5da954d87bc32cd8fb9/pipeline_moss_image.py)
+
+#### Prompt validation
+
+Each prompt ran as a separate 800-step mesh optimization on an RTX 5090 with the local SFT checkpoint, seed `62389572394075`, 512×512 renders and a 32×32 mesh. The validation used the MOSS preset with `TEXTURE_DROP_PROB=100 FINAL_GALLERY=False`. With a batch of two, the first view retains its texture and the second receives a flat color.
+
+| Output directory | Exact prompt |
+| --- | --- |
+| `output/rfds-validation/hand` | A beautiful illustration of an open hand |
+| `output/rfds-validation/espresso` | A beautiful illustration of an espresso cup, a masterpiece. |
+| `output/rfds-validation/ant` | A black ink illustration of an ant, 4k |
+
+![Exported meshes for the hand, cup and ant above their periodic tilings](docs/moss-rfds-validation.jpg)
+
+All three runs produced finite losses and consistently oriented triangles. Each exported mesh preview matched its checkpoint render to a mean absolute error below 0.0003 on a 0–1 scale. The subjects are recognizable in the texture. Crosshatching remains visible and the tile boundaries are nearly square.
+
+Run `python -m unittest discover -s tests -v` for the RFDS gradient and SDS conditioning-order checks. A separate two-prompt MOSS run confirmed that mixed-length prompt masks follow the correct subtiles and that both Tutte weights and texture receive finite, nonzero gradients. The legacy SDS entry point also completed a three-step, two-prompt run using a pre-change config and a miniature, randomly initialized Stable Diffusion checkpoint.
+
 ### Other arguments :
 Check out all the arguments in `configs/base.yaml`. 
 
@@ -132,4 +195,3 @@ This will produce a video of the camera moving over the tiling, as well as a vid
 ![319353292-877d74b9-8d0f-472d-835e-bab4884eedb7](https://github.com/ThibaultGROUEIX/GenerativeEscherMeshes/assets/11445067/36fcb5ce-7bc2-4633-869a-f4190703de8f)
 * Post-process the texture with generative fill to create texture variations with the same shape
 * Autoconvert the output to Adobe Illustrator file format
-

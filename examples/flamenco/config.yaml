@@ -1,0 +1,53 @@
+IMAGE_BATCH_SIZE: 8
+TEXTURE_DROP_PROB: 50
+USE_HALF_PRECISION: true
+DEVICE: cuda
+OUTPUT_DIR: /home/china/Documents/diffusion/trainingFree/GenerativeEscherMesheswithFlowMatching/output/paper-moss-rfds/flamenco
+SEED: 62389572394075
+USE_INTENSITY: false
+PROMPT: A beautiful illustration of a flamenco dancer
+NEGATIVE_PROMPT: ''
+MESH_RESOLUTION: 40
+W_RANGE: 0.9
+W_REGULARIZATION: 0.0
+AREA_REGULARIZATION: 0.1
+RANDOM_RIGID: true
+NO_DEFORMATION: false
+USE_TARGET_IMAGE: false
+OPTIMISE_TEXTURE_MAP: true
+LATENT_OPTIM: false
+RENDERER_IMAGE_DIM: 512
+RANDOM_BACKGROUND: true
+VISUALIZATION_FREQ: 1000
+TILING_RENDER_FREQ: 1000
+FINAL_GALLERY: false
+TEXTUAL_INVERSION: false
+PRETRAINED_MODEL_NAME_OR_PATH: stabilityai/stable-diffusion-2-1-base
+GUIDANCE: MOSS_RFDS
+GUIDANCE_SCALE: 100
+MOSS:
+  model_path: null
+  guidance_scale: 12
+  uncond_skip_layers:
+  - 22
+  min_t: 0.02
+  max_t: 0.8
+N_STEPS: 6000
+ONLY_TEXTURE_FROM_THIS_POINT: 7000
+SCHEDULER: step
+LR: 0.1
+LR_COLOR: 0.01
+CLAMP_TEXTURE: false
+USE_HSV: false
+BW: true
+GLOBAL_AFFINE: true
+CLIP_GRADIENTS_IN_SDS: true
+RANDOM_TILE_COLOR: true
+SIGMOID_WEIGHTS: true
+TILING_TYPE: OrbifoldI
+EXPERIMENT: IMAGE_LOSS
+INPUT_OUTLINE: /home/groueix/tiling/results.pkl
+CROP_RENDERINGS: true
+SYMMETRY_EXPERIMENT: false
+UV: FIXED
+CONF_FILE: configs/moss_rfds.yaml

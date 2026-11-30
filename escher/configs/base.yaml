@@ -27,10 +27,17 @@ RENDERER_IMAGE_DIM : 512 #working was 64
 RANDOM_BACKGROUND : True # if true, uses a random background for the rendered image
 VISUALIZATION_FREQ : 200
 TILING_RENDER_FREQ : 200
+FINAL_GALLERY : True # Export additional grid sizes and videos at the end.
 TEXTUAL_INVERSION : False # Use textual inversion
 PRETRAINED_MODEL_NAME_OR_PATH : "stabilityai/stable-diffusion-2-1-base"
-GUIDANCE : "SD" # "IF" or "SD" for DeepFloyd and Stable-Diffusion.
+GUIDANCE : "SD" # SD or IF for SDS, MOSS_RFDS for MOSS-Image-SFT.
 GUIDANCE_SCALE : 100 #Parameter-free guidance parameter. High values (100) trade diversity for quality.
+MOSS:
+  model_path: null # Defaults to the pinned snapshot in the local Hugging Face cache.
+  guidance_scale: 3.0
+  uncond_skip_layers: [22] # Checkpoint default for the negative CFG branch. [] uses all layers.
+  min_t: 0.02 # RFDS time runs from noise (0) to clean data (1).
+  max_t: 0.98
 ###optimization params
 N_STEPS : 7000  # optimization steps
 ONLY_TEXTURE_FROM_THIS_POINT: 7000

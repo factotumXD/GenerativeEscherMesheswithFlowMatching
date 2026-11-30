@@ -1,6 +1,7 @@
 import os
 import pickle
 import time
+from math import isqrt
 
 import igl
 import numpy as np
@@ -19,7 +20,7 @@ import torch.nn.functional as F
 from omegaconf import OmegaConf
 
 import escher.rendering.renderer_nvdiffrast as renderer
-import escher.guidance.sd as sd
+from escher.guidance import load_guidance
 import escher.geometry.split_square_boundary as split_square_boundary
 from escher.misc.color_conversion import hsv2rgb_torch
 from escher.geometry.get_base_mesh import get_2d_square_mesh, get_hexagonal_mesh
@@ -66,8 +67,9 @@ class Escher:
     def __init__(self) -> None:
         # args = parser.parse_args()
         cli_conf = OmegaConf.from_cli()
-        conf_file = cli_conf.get("CONF_FILE", "configs/base.yaml")
-        base_conf = OmegaConf.load(PATH / f"{conf_file}")
+        base_conf = OmegaConf.load(PATH / "configs/base.yaml")
+        if cli_conf.get("CONF_FILE"):
+            base_conf = OmegaConf.merge(base_conf, OmegaConf.load(PATH / cli_conf.CONF_FILE))
         args = OmegaConf.merge(base_conf, cli_conf)
         seed_everything(args.SEED)
 
@@ -94,8 +96,6 @@ class Escher:
             print("Guidance model loaded")
             self.init_backgrounds()
             print("Backgrounds loaded")
-            self.get_embeddings()
-            print("Embeddings loaded")
 
         self.init_mesh_and_solver()
         print("Mesh and solver loaded")
@@ -133,74 +133,15 @@ class Escher:
         self.proj = torch.eye(4, device=self.device)[None, ...]
 
     def init_guidance(self):
-        if self.args.GUIDANCE == "SD":
-            # ================== Init Stable Diffusion ===========================
-            textual_inversion_path = ""
-            if self.args.TEXTUAL_INVERSION:
-                textual_inversion_path = "/home/groueix/GenerativeEscherPatterns/diffusers/examples/textual_inversion/textual_inversion_cat/learned_embeds.safetensors"
-
-            config = sd.Config(
-                pretrained_model_name_or_path = self.args.PRETRAINED_MODEL_NAME_OR_PATH,
-                textual_inversion=textual_inversion_path,
-                guidance_scale=self.args.GUIDANCE_SCALE,
-                half_precision_weights=self.args.USE_HALF_PRECISION,
-                grad_clip=[0, 2.0, 8.0, 1000] if self.args.CLIP_GRADIENTS_IN_SDS else None,
-            )
-            pprint(config)
-            self.guidance_model = sd.StableDiffusion(config)
-        elif self.args.GUIDANCE == "IF":
-            # sys.path.append("/home/groueix/tiling/threestudio")
-            import escher.guidance.deepfloyd as deep_floyd_guidance
-
-            self.guidance_model = deep_floyd_guidance.DeepFloydGuidance()
-            # self.guidance_model.configure()
-        else:
-            print(
-                f"No guidance specified or unsuported guidance. Guidance is {self.args.GUIDANCE}, and should be either of SD or IF"
-            )
-
-    def get_embeddings(self):
         if isinstance(self.args.PROMPT, str):
             self.args.PROMPT = [self.args.PROMPT]
-
-        with torch.no_grad():
-            negative_embedding = self.guidance_model.get_text_embeds(self.args.NEGATIVE_PROMPT)
-            prompt_embedding = [self.guidance_model.get_text_embeds(prompt) for prompt in self.args.PROMPT]
-            n_prompt = len(self.args.PROMPT)
-
-            if n_prompt == 1:
-                self.text_embeds = torch.cat(
-                    prompt_embedding * self.args.IMAGE_BATCH_SIZE + [negative_embedding] * self.args.IMAGE_BATCH_SIZE
-                )
-            elif n_prompt == 2:
-                # The text batch is organized as follows
-                # [prompt1, ..., prompt1 |  prompt2, ..., prompt2 |  negative, ..., negative |  negative, ..., negative]
-                # the corresponding rendering batch is organized as follows
-                # [mesh1, ..., mesh1 |  mesh2, ..., mesh2]
-                assert self.args.IMAGE_BATCH_SIZE % 2 == 0, "Batch size must be even"
-                batch_size_per_prompt = self.args.IMAGE_BATCH_SIZE // 2
-                positive_embedding = [prompt_embedding[0]] * batch_size_per_prompt + [
-                    prompt_embedding[1]
-                ] * batch_size_per_prompt
-                negative_embedding = [negative_embedding] * self.args.IMAGE_BATCH_SIZE
-                self.text_embeds = torch.cat(positive_embedding + negative_embedding)
-                self.batch_size_per_prompt = batch_size_per_prompt
-            else:
-                assert (np.sqrt(n_prompt) % 1 == 0), "Number of prompts must be a square number"
-                # The text batch is organized as follows
-                # [prompt1, ..., prompt1 |  prompt2, ..., prompt2 | ... | prompt_k,..., prompt_k | negative, ..., negative |  negative, ..., negative |  negative, ..., negative]
-                # the corresponding rendering batch is organized as follows
-                # [mesh1, ..., mesh1 |  mesh2, ..., mesh2 | ... |  meshk, ..., meshk]
-                assert self.args.IMAGE_BATCH_SIZE % n_prompt == 0, "Batch size must be a multiple of n_prompt"
-                batch_size_per_prompt = self.args.IMAGE_BATCH_SIZE // n_prompt
-                positive_embedding = []
-                for i in range(n_prompt):
-                    positive_embedding += [prompt_embedding[i]] * batch_size_per_prompt
-                negative_embedding = [negative_embedding] * self.args.IMAGE_BATCH_SIZE
-                self.text_embeds = torch.cat(positive_embedding + negative_embedding)
-                self.batch_size_per_prompt = batch_size_per_prompt
-
-            del self.guidance_model.text_encoder
+        n_prompt = len(self.args.PROMPT)
+        if n_prompt < 1 or (n_prompt != 2 and isqrt(n_prompt) ** 2 != n_prompt):
+            raise ValueError("Use one prompt, two prompts, or a square number of prompts.")
+        if self.args.IMAGE_BATCH_SIZE <= 0 or self.args.IMAGE_BATCH_SIZE % n_prompt:
+            raise ValueError("IMAGE_BATCH_SIZE must be a positive multiple of the number of prompts.")
+        self.batch_size_per_prompt = self.args.IMAGE_BATCH_SIZE // n_prompt
+        self.guidance_model, self.text_embeds = load_guidance(self.args, self.args.PROMPT, self.batch_size_per_prompt)
 
     def init_backgrounds(self):
         self.black_bg = torch.zeros(1, 3, self.args.RENDERER_IMAGE_DIM, self.args.RENDERER_IMAGE_DIM).cuda()
@@ -391,7 +332,7 @@ class Escher:
         elif self.args.SCHEDULER == "step":
             # Decrease LR by 10 at 80% of the steps
             self.scheduler = torch.optim.lr_scheduler.StepLR(
-                self.optimizer, remaining_steps - int(0.2 * remaining_steps), gamma=0.1, last_epoch=-1, verbose=False
+                self.optimizer, remaining_steps - int(0.2 * remaining_steps), gamma=0.1, last_epoch=-1
             )
         else:
             print(f"Scheduler should be either cosine, linear or step. You provided {self.args.SCHEDULER}")
@@ -642,7 +583,7 @@ class Escher:
             rendered_img,
             w_solver_input,
             save_anyway=True,
-            make_videos=True,
+            make_videos=self.args.FINAL_GALLERY,
         )
 
     def visualizer(
@@ -694,12 +635,12 @@ class Escher:
                 ],
                 grid_sizes=[5],
                 color_strategy="PERIODIC",
-                make_video=True if save_anyway else False,
+                make_video=make_videos,
                 num_labels=len(self.args.PROMPT),
                 faces_split=self.faces_split,
                 highlight_single_tile=True if save_anyway else False,
             )
-        if save_anyway:
+        if make_videos:
             # get more tilings
             render_tiling(
                 mapped_noglobaltransform.cuda(),

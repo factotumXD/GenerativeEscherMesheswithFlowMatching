@@ -36,7 +36,8 @@ def render_from_path(obj_path, material_path, center_and_normalize=True):
 
     UV = torch.Tensor(UV).cuda().to(torch.float32)
     T = torch.Tensor(T).cuda().to(torch.float32)
-    texture = torch.Tensor(texture).cuda().unsqueeze(0).to(torch.float32)
+    # save_mesh flips the bottom-up renderer texture when writing the material PNG.
+    texture = torch.Tensor(texture).flip([0]).cuda().unsqueeze(0).to(torch.float32)
     img, _ = renderer_nvdiffrast.render_mesh_nvdiffrast(
         vertices=V,
         faces=T,

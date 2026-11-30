@@ -1,0 +1,11 @@
+# Overrides for configs/base.yaml, loaded with CONF_FILE=configs/moss_rfds.yaml.
+GUIDANCE: MOSS_RFDS
+IMAGE_BATCH_SIZE: 2
+MESH_RESOLUTION: 32
+N_STEPS: 800
+LR: 0.025
+LR_COLOR: 0.025
+GLOBAL_AFFINE: false
+MOSS:
+  guidance_scale: 12
+  max_t: 0.8
